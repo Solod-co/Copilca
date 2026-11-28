@@ -12,7 +12,7 @@ header{background:#6F5B42;color:#F5F3EE;padding:14px 10px;border-radius:0 0 16px
 .bal{font-size:25px;font-weight:700;margin:3px 0 0}
 .bal-usd{font-size:13px;opacity:.88;margin-bottom:6px}
 .sub{font-size:12px;background:rgba(21,22,10,.35);display:inline-block;padding:4px 10px;border-radius:9px}
-.sync{font-size:11px;margin-top:5px;opacity:.9;cursor:pointer}
+.sync{font-size:11px;margin-top:6px;opacity:.95;cursor:pointer}
 .box{max-width:480px;margin:10px auto;padding:0 10px}
 .card{background:#BEBBB4;border-radius:11px;padding:10px;margin-bottom:10px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 h2{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
@@ -21,7 +21,7 @@ h2{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;alig
 input,select,button{width:100%;padding:9px;margin-bottom:6px;border-radius:7px;border:1px solid rgba(21,22,10,.25);font-size:14px;background:#F5F3EE;color:#15160A}
 button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .g{background:#2D6A4F;color:#F5F3EE}.r{background:#9B2226;color:#F5F3EE}.y{background:#B5651D;color:#F5F3EE}
-.sm{width:auto;padding:4px 9px;font-size:12px;margin:0}
+.sm{width:auto;padding:4px 8px;font-size:11px;margin:0}
 .xs{width:auto;padding:2px 7px;font-size:11px;margin:0 0 0 6px;background:#5C5852}
 .tabs{display:flex;gap:6px;margin-bottom:8px}
 .tab{flex:1;padding:7px;text-align:center;background:rgba(21,22,10,.12);color:#15160A;border-radius:7px;font-weight:600;font-size:13px;cursor:pointer}
@@ -40,6 +40,7 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
 .cat-row{display:flex;gap:6px;margin-bottom:6px}
 .cat-row select{margin-bottom:0;flex:1}
 .cat-row button{width:42px;margin-bottom:0;padding:0;font-size:18px;background:#5C5852}
+.tx-sub{display:block;font-size:11px;color:#4A473E;margin-top:2px}
 </style>
 </head>
 <body>
@@ -52,13 +53,22 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
 </header>
 <div class="box">
   <div class="card">
-    <h2>🐷 Копилка <button type="button" class="sm y" id="bPig">+ / -</button></h2>
+    <h2>🐷 Копилка <div style="display:flex;gap:5px"><button type="button" class="sm" id="bGoal">🎯 Цель</button><button type="button" class="sm y" id="bPig">+ / -</button></div></h2>
     <div class="pg">
       <div class="pb"><b id="pBYN">0.00</b><span>BYN</span></div>
       <div class="pb"><b id="pUSD">0.00</b><span>USD</span></div>
       <div class="pb"><b id="pEUR">0.00</b><span>EUR</span></div>
     </div>
-    <div id="fPig" class="hid sub-box">
+    <div id="goalBox" class="hid" style="margin-top:6px">
+      <div id="goalTxt" class="mut"></div>
+      <div class="bb"><div class="bar" id="goalBar"></div></div>
+    </div>
+    <div id="fGoal" class="hid sub-box" style="margin-top:6px">
+      <input id="gName" placeholder="Название цели (напр. Отпуск)">
+      <input id="gAmt" type="number" step="1" placeholder="Цель в USD ($)">
+      <button type="button" class="g" id="bSaveG">Сохранить цель</button>
+    </div>
+    <div id="fPig" class="hid sub-box" style="margin-top:6px">
       <select id="pAct"><option value="add">Положить</option><option value="sub">Забрать</option></select>
       <select id="pCard"></select>
       <select id="pCurr"><option value="BYN">В копилку: BYN</option><option value="USD">В копилку: USD</option><option value="EUR">В копилку: EUR</option></select>
@@ -108,6 +118,7 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
       </div>
     </div>
     <input id="txSrc" class="hid" placeholder="Источник (Зарплата)">
+    <input id="txNote" placeholder="Комментарий (необязательно)">
     <button type="button" id="bTx" class="r">Записать расход</button>
   </div>
   <div class="per-bar">
@@ -130,6 +141,7 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
     <div id="limTxt" class="mut">Нажмите «Лимит», чтобы задать бюджет</div>
     <div class="bb"><div class="bar" id="limBar"></div></div>
     <div id="limRes" style="font-size:12px;font-weight:600"></div>
+    <div id="limDaily" class="mut" style="margin-top:3px;font-weight:600"></div>
   </div>
   <div class="card">
     <h2 id="hCats">📉 Расходы (BYN)</h2>
@@ -146,8 +158,10 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
     </div>
   </div>
   <div class="card">
-    <h2>🕒 История <div style="display:flex;gap:5px"><button type="button" class="sm y" id="bUndo">Отмена</button><button type="button" class="sm" style="background:#5C5852" id="bClr">Сброс</button></div></h2>
+    <h2>🕒 История <div style="display:flex;gap:4px"><button type="button" class="sm g" id="bCsv">📥 Excel</button><button type="button" class="sm y" id="bUndo">Отмена</button><button type="button" class="sm" style="background:#5C5852" id="bClr">Сброс</button></div></h2>
+    <select id="txFilt" style="padding:6px;font-size:12px;margin-bottom:6px"><option value="ALL">Все операции за период</option></select>
     <div id="lTx"></div>
+    <button type="button" id="bShowAll" class="sm hid" style="width:100%;margin-top:6px;background:#5C5852">Показать все записи</button>
   </div>
 </div>
 <script>
@@ -161,24 +175,28 @@ function askRoom(force){
 }
 askRoom(false);
 var defCats=["🛒 Продукты","🐱 Патисон (котик)","⛽ Бензин","🚕 Такси","🛍️ Wildberries","🍺 Пиво","🍽️ Рестораны","💡 Коммуналка","💊 Здоровье","💄 Beauty","🎁 Подарки","🚌 Транспорт","🏠 Жилье","🎉 Отдых","👕 Одежда","📦 Прочее"];
-var mode="exp",mOffset=0,d={cards:{},pig:{BYN:0,USD:0,EUR:0},tx:[],rates:{BYN:1,USD:3.00,EUR:3.30,RUB:0.0365},lim:0,cats:defCats.slice()},lastJson="";
+var mode="exp",mOffset=0,showAllTx=false,d={cards:{},pig:{BYN:0,USD:0,EUR:0},tx:[],rates:{BYN:1,USD:3.00,EUR:3.30,RUB:0.0365},lim:0,cats:defCats.slice(),goal:{n:"",a:0}},lastJson="";
 function getPeriod(off){
   var n=new Date(),y=n.getFullYear(),m=n.getMonth(),day=n.getDate();
   if(day<=10){m--;if(m<0){m=11;y--;}}
   m+=(off||0);
   while(m<0){m+=12;y--;}
   while(m>11){m-=12;y++;}
-  var nm=(m+1)%12;
+  var nm=(m+1)%12,ny=m===11?y+1:y;
   var names=["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
-  return {id:y+"-"+String(m+1).padStart(2,"0"),label:"10 "+names[m]+" – 10 "+names[nm]};
+  var endDt=new Date(ny,nm,10,23,59,59);
+  var daysLeft=Math.max(1,Math.ceil((endDt-n)/86400000));
+  return {id:y+"-"+String(m+1).padStart(2,"0"),label:"10 "+names[m]+" – 10 "+names[nm],days:daysLeft};
 }
 function curDate(){var n=new Date();return String(n.getDate()).padStart(2,"0")+"."+String(n.getMonth()+1).padStart(2,"0");}
-try{var s=localStorage.getItem("bApp6");if(s){d=JSON.parse(s);if(!d.lim)d.lim=0;if(!d.cats||!d.cats.length)d.cats=defCats.slice();var pid=getPeriod(0).id;d.tx.forEach(function(t){if(!t.ym)t.ym=pid;});}}catch(e){}
+try{var s=localStorage.getItem("bApp6");if(s){d=JSON.parse(s);if(!d.lim)d.lim=0;if(!d.goal)d.goal={n:"",a:0};if(!d.cats||!d.cats.length)d.cats=defCats.slice();var pid=getPeriod(0).id;d.tx.forEach(function(t){if(!t.ym)t.ym=pid;});}}catch(e){}
 function $(i){return document.getElementById(i);}
 $("syncSt").onclick=function(){askRoom(true);};
 $("bMyfin").onclick=function(){window.open("https://"+"myfin.by/currency/slonim","_blank");};
-$("bPrevM").onclick=function(){mOffset--;render();};
-$("bNextM").onclick=function(){if(mOffset<0){mOffset++;render();}};
+$("bPrevM").onclick=function(){mOffset--;showAllTx=false;render();};
+$("bNextM").onclick=function(){if(mOffset<0){mOffset++;showAllTx=false;render();}};
+$("txFilt").onchange=function(){showAllTx=false;render();};
+$("bShowAll").onclick=function(){showAllTx=true;render();};
 function save(){
   var j=JSON.stringify(d);lastJson=j;
   try{localStorage.setItem("bApp6",j);}catch(e){}
@@ -187,11 +205,11 @@ function save(){
     $("syncSt").textContent="⏳ Сохранение...";
     fetch(DB_URL+"/budgets/"+room+".json",{method:"PUT",body:j})
       .then(function(r){if(!r.ok)throw 1;$("syncSt").textContent="☁️ Синхронизировано ("+room+")";})
-      .catch(function(){$("syncSt").textContent="⚠️ Офлайн (сохранено на телефоне)";});
+      .catch(function(){$("syncSt").textContent="⚠️ Офлайн";});
   }
 }
 function pullCloud(){
-  if(!room){$("syncSt").textContent="⚠️ Нажмите, чтобы задать слово синхронизации";return;}
+  if(!room){$("syncSt").textContent="⚠️ Задать код";return;}
   fetch(DB_URL+"/budgets/"+room+".json")
     .then(function(r){if(!r.ok)throw 1;return r.json();})
     .then(function(cd){
@@ -201,6 +219,7 @@ function pullCloud(){
         if(!cd.tx)cd.tx=[];
         if(!cd.rates)cd.rates={BYN:1,USD:3.00,EUR:3.30,RUB:0.0365};
         if(!cd.lim)cd.lim=0;
+        if(!cd.goal)cd.goal={n:"",a:0};
         if(!cd.cats||!cd.cats.length)cd.cats=defCats.slice();
         var j=JSON.stringify(cd);
         if(j!==lastJson){d=cd;lastJson=j;try{localStorage.setItem("bApp6",j);}catch(e){}render();}
@@ -212,9 +231,15 @@ function pullCloud(){
     .catch(function(){$("syncSt").textContent="⚠️ Офлайн";});
 }
 setInterval(pullCloud,4000);
-function addRow(parent,left,right,col,bold,editKey){
+function addRow(parent,left,right,col,bold,editKey,subTxt){
   var r=document.createElement("div");r.className="row";
+  var lWrap=document.createElement("div");
   var s1=document.createElement("span");s1.textContent=left;if(bold)s1.style.fontWeight="bold";
+  lWrap.appendChild(s1);
+  if(subTxt){
+    var sb=document.createElement("span");sb.className="tx-sub";sb.textContent=subTxt;
+    lWrap.appendChild(sb);
+  }
   var rWrap=document.createElement("span");rWrap.style.display="flex";rWrap.style.alignItems="center";
   var s2=document.createElement("b");s2.textContent=right;if(col)s2.style.color=col;s2.style.whiteSpace="nowrap";
   rWrap.appendChild(s2);
@@ -223,31 +248,24 @@ function addRow(parent,left,right,col,bold,editKey){
     eb.onclick=function(){openEdit(editKey);};
     rWrap.appendChild(eb);
   }
-  r.appendChild(s1);r.appendChild(rWrap);parent.appendChild(r);
+  r.appendChild(lWrap);r.appendChild(rWrap);parent.appendChild(r);
 }
 function addOpt(sel,val,txt){
   var o=document.createElement("option");o.value=val;o.textContent=txt;sel.appendChild(o);
 }
+$("bGoal").onclick=function(){$("fPig").classList.add("hid");$("gName").value=d.goal.n||"";$("gAmt").value=d.goal.a||"";$("fGoal").classList.toggle("hid");};
+$("bSaveG").onclick=function(){d.goal={n:$("gName").value.trim()||"Цель",a:parseFloat($("gAmt").value)||0};$("fGoal").classList.add("hid");save();};
 $("bEditCat").onclick=function(){$("fCat").classList.toggle("hid");};
 $("bAddCat").onclick=function(){
   var nc=$("newCatIn").value.trim();
   if(!nc)return alert("Введите название категории");
   if(d.cats.indexOf(nc)!==-1)return alert("Такая категория уже есть");
-  d.cats.push(nc);
-  $("newCatIn").value="";
-  $("fCat").classList.add("hid");
-  save();
-  $("txCat").value=nc;
+  d.cats.push(nc);$("newCatIn").value="";$("fCat").classList.add("hid");save();$("txCat").value=nc;
 };
 $("bDelCat").onclick=function(){
   var sel=$("txCat").value;
-  if(!sel)return;
-  if(d.cats.length<=1)return alert("Должна остаться хотя бы одна категория");
-  if(confirm("Удалить категорию «"+sel+"» из списка?")){
-    d.cats=d.cats.filter(function(c){return c!==sel;});
-    $("fCat").classList.add("hid");
-    save();
-  }
+  if(!sel||d.cats.length<=1)return alert("Должна остаться хотя бы одна категория");
+  if(confirm("Удалить категорию «"+sel+"» из списка?")){d.cats=d.cats.filter(function(c){return c!==sel;});$("fCat").classList.add("hid");save();}
 };
 function openEdit(k){
   $("fCard").classList.add("hid");$("fTrf").classList.add("hid");
@@ -257,19 +275,16 @@ function openEdit(k){
 $("bCanEC").onclick=function(){$("fEditC").classList.add("hid");};
 $("bSaveEC").onclick=function(){
   var oldN=$("eOldName").value,newN=$("eNewName").value.trim(),newB=parseFloat($("eNewBal").value);
-  if(!newN)return alert("Введите название");
-  if(isNaN(newB))return alert("Введите баланс");
+  if(!newN||isNaN(newB))return alert("Проверьте название и баланс");
   if(newN!==oldN&&d.cards[newN])return alert("Карта с таким именем уже есть");
-  var curr=d.cards[oldN].c;
-  delete d.cards[oldN];
-  d.cards[newN]={b:newB,c:curr};
+  var curr=d.cards[oldN].c;delete d.cards[oldN];d.cards[newN]={b:newB,c:curr};
   $("fEditC").classList.add("hid");save();
 };
 $("bDelEC").onclick=function(){
   var oldN=$("eOldName").value;
   if(confirm("Удалить карту «"+oldN+"»?")){delete d.cards[oldN];$("fEditC").classList.add("hid");save();}
 };
-$("bPig").onclick=function(){$("fPig").classList.toggle("hid");};
+$("bPig").onclick=function(){$("fGoal").classList.add("hid");$("fPig").classList.toggle("hid");};
 $("bAddC").onclick=function(){$("fTrf").classList.add("hid");$("fEditC").classList.add("hid");$("fCard").classList.toggle("hid");};
 $("bTrf").onclick=function(){$("fCard").classList.add("hid");$("fEditC").classList.add("hid");$("fTrf").classList.toggle("hid");};
 $("bRate").onclick=function(){$("fRate").classList.toggle("hid");};
@@ -279,8 +294,7 @@ $("bDoTrf").onclick=function(){
   var f=$("trFrom").value,t=$("trTo").value,a=parseFloat($("trAmt").value);
   if(!f||!t||f===t)return alert("Выберите две разные карты");
   if(!a||a<=0)return alert("Введите сумму");
-  var cf=d.cards[f],ct=d.cards[t];
-  var got=(a*d.rates[cf.c])/d.rates[ct.c];
+  var cf=d.cards[f],ct=d.cards[t],got=(a*d.rates[cf.c])/d.rates[ct.c];
   cf.b-=a;ct.b+=got;
   var lbl="Перевод: "+f+" → "+t+(cf.c!==ct.c?" (+"+got.toFixed(2)+" "+ct.c+")":"");
   d.tx.unshift({m:"trf",c:f,tc:t,a:a,ga:got,u:cf.c,cat:lbl,ym:getPeriod(0).id,dt:curDate()});
@@ -292,8 +306,7 @@ $("bSaveP").onclick=function(){
   if(a==="sub"&&d.pig[u]<m)return alert("Мало средств");
   var l="Наличные",ac=0;
   if(c!=="NONE"&&d.cards[c]){
-    var o=d.cards[c];
-    ac=(m*d.rates[u])/d.rates[o.c];
+    var o=d.cards[c];ac=(m*d.rates[u])/d.rates[o.c];
     if(a==="add"){o.b-=ac;l="с "+c+": -"+ac.toFixed(2)+" "+o.c;}
     else{o.b+=ac;l="на "+c+": +"+ac.toFixed(2)+" "+o.c;}
   }
@@ -304,24 +317,39 @@ $("bSaveP").onclick=function(){
 $("tExp").onclick=function(){mode="exp";$("tExp").classList.add("act");$("tInc").classList.remove("act");$("catWrap").classList.remove("hid");$("txSrc").classList.add("hid");$("bTx").innerText="Записать расход";$("bTx").className="r";};
 $("tInc").onclick=function(){mode="inc";$("tInc").classList.add("act");$("tExp").classList.remove("act");$("catWrap").classList.add("hid");$("fCat").classList.add("hid");$("txSrc").classList.remove("hid");$("bTx").innerText="Зачислить доход";$("bTx").className="g";};
 $("bSaveC").onclick=function(){var n=$("cName").value.trim();if(!n)return alert("Имя?");d.cards[n]={b:parseFloat($("cBal").value)||0,c:$("cCurr").value};$("cName").value="";$("cBal").value="";$("fCard").classList.add("hid");save();};
-$("bTx").onclick=function(){var c=$("txC").value,a=parseFloat($("txAmt").value);if(!c)return alert("Добавьте карту");if(!a||a<=0)return alert("Сумма?");var cat=mode==="exp"?$("txCat").value:($("txSrc").value.trim()||"Зарплата");d.cards[c].b+=(mode==="exp"?-a:a);d.tx.unshift({m:mode,c:c,a:a,u:d.cards[c].c,cat:cat,ym:getPeriod(0).id,dt:curDate()});$("txAmt").value="";$("txSrc").value="";mOffset=0;save();};
+$("bTx").onclick=function(){
+  var c=$("txC").value,a=parseFloat($("txAmt").value),nt=$("txNote").value.trim();
+  if(!c)return alert("Добавьте карту");if(!a||a<=0)return alert("Сумма?");
+  var cat=mode==="exp"?$("txCat").value:($("txSrc").value.trim()||"Зарплата");
+  d.cards[c].b+=(mode==="exp"?-a:a);
+  d.tx.unshift({m:mode,c:c,a:a,u:d.cards[c].c,cat:cat,nt:nt,ym:getPeriod(0).id,dt:curDate()});
+  $("txAmt").value="";$("txSrc").value="";$("txNote").value="";mOffset=0;save();
+};
 $("bUndo").onclick=function(){
   if(!d.tx.length)return alert("Пусто");
   var t=d.tx.shift();
-  if(t.m==="trf"){
-    if(d.cards[t.c])d.cards[t.c].b+=t.a;
-    if(d.cards[t.tc])d.cards[t.tc].b-=t.ga;
-  }else if(t.c==="Копилка"){
-    d.pig[t.u]-=(t.pa==="add"?t.a:-t.a);
-    if(t.pc&&t.pc!=="NONE"&&d.cards[t.pc])d.cards[t.pc].b+=(t.pa==="add"?t.pca:-t.pca);
-  }else if(d.cards[t.c])d.cards[t.c].b-=(t.m==="exp"?-t.a:t.a);
+  if(t.m==="trf"){if(d.cards[t.c])d.cards[t.c].b+=t.a;if(d.cards[t.tc])d.cards[t.tc].b-=t.ga;}
+  else if(t.c==="Копилка"){d.pig[t.u]-=(t.pa==="add"?t.a:-t.a);if(t.pc&&t.pc!=="NONE"&&d.cards[t.pc])d.cards[t.pc].b+=(t.pa==="add"?t.pca:-t.pca);}
+  else if(d.cards[t.c])d.cards[t.c].b-=(t.m==="exp"?-t.a:t.a);
   save();
 };
 $("bSaveR").onclick=function(){d.rates.USD=parseFloat($("rUSD").value)||d.rates.USD;d.rates.EUR=parseFloat($("rEUR").value)||d.rates.EUR;d.rates.RUB=parseFloat($("rRUB").value)||d.rates.RUB;$("fRate").classList.add("hid");save();};
-$("bClr").onclick=function(){if(confirm("Сбросить всё для обоих устройств?")){d={cards:{},pig:{BYN:0,USD:0,EUR:0},tx:[],rates:{BYN:1,USD:3.00,EUR:3.30,RUB:0.0365},lim:0,cats:defCats.slice()};save();}};
+$("bClr").onclick=function(){if(confirm("Сбросить всё для обоих устройств?")){d={cards:{},pig:{BYN:0,USD:0,EUR:0},tx:[],rates:{BYN:1,USD:3.00,EUR:3.30,RUB:0.0365},lim:0,cats:defCats.slice(),goal:{n:"",a:0}};save();}};
+$("bCsv").onclick=function(){
+  var per=getPeriod(mOffset),list=d.tx.filter(function(t){return !t.ym||t.ym===per.id;});
+  if(!list.length)return alert("Нет операций за период "+per.label);
+  var csv="\uFEFFДата;Тип;Категория;Комментарий;Карта;Сумма;Валюта;В BYN\n";
+  list.forEach(function(t){
+    var tp=t.m==="trf"?"Перевод":(t.m==="exp"?"Расход":"Доход");
+    var byn=(t.a*d.rates[t.u]).toFixed(2).replace(".",",");
+    var amt=(t.m==="exp"?-t.a:t.a).toFixed(2).replace(".",",");
+    csv+=[t.dt||"",tp,t.cat,t.nt||"",t.c,amt,t.u,byn].join(";")+"\n";
+  });
+  var blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="budget_"+per.id+".csv";a.click();
+};
 function render(){
-  var prevCat=$("txCat").value;
-  var catSel=$("txCat");catSel.textContent="";
+  var prevCat=$("txCat").value,catSel=$("txCat");catSel.textContent="";
   d.cats.forEach(function(c){addOpt(catSel,c,c);});
   if(prevCat&&d.cats.indexOf(prevCat)!==-1)catSel.value=prevCat;
   var per=getPeriod(mOffset),ym=per.id,lbl=per.label;
@@ -331,7 +359,13 @@ function render(){
   $("hLim").textContent="🎯 Лимит ("+lbl+")";
   $("hCats").textContent="📉 Расходы ("+lbl+")";
   $("pBYN").textContent=d.pig.BYN.toFixed(2);$("pUSD").textContent=d.pig.USD.toFixed(2);$("pEUR").textContent=d.pig.EUR.toFixed(2);
-  var pB=d.pig.BYN+(d.pig.USD*d.rates.USD)+(d.pig.EUR*d.rates.EUR),cB=0,lc=$("lCards"),tc=$("txC"),pc=$("pCard"),tf=$("trFrom"),tt=$("trTo");
+  var pB=d.pig.BYN+(d.pig.USD*d.rates.USD)+(d.pig.EUR*d.rates.EUR),pUsd=pB/d.rates.USD,cB=0,lc=$("lCards"),tc=$("txC"),pc=$("pCard"),tf=$("trFrom"),tt=$("trTo");
+  if(d.goal&&d.goal.a>0){
+    $("goalBox").classList.remove("hid");
+    var gp=Math.min(100,(pUsd/d.goal.a)*100);
+    $("goalTxt").textContent="🎯 "+d.goal.n+": "+pUsd.toFixed(1)+" $ из "+d.goal.a+" $ ("+gp.toFixed(0)+"%)";
+    $("goalBar").style.width=gp+"%";
+  }else{$("goalBox").classList.add("hid");}
   lc.textContent="";tc.textContent="";pc.textContent="";tf.textContent="";tt.textContent="";
   addOpt(pc,"NONE","Наличные");
   Object.keys(d.cards).forEach(function(k){
@@ -345,7 +379,7 @@ function render(){
   var totByn=cB+pB;
   $("tot").textContent=totByn.toFixed(2)+" BYN";
   $("totUsd").textContent="(~"+(totByn/d.rates.USD).toFixed(2)+" $)";
-  $("subTot").textContent="Карты: "+cB.toFixed(2)+" BYN | Копилка: "+(pB/d.rates.USD).toFixed(2)+" $";
+  $("subTot").textContent="Карты: "+cB.toFixed(2)+" BYN | Копилка: "+pUsd.toFixed(2)+" $";
   var inc=0,exp=0,cats={};
   d.tx.forEach(function(t){
     if(t.c==="Копилка"||t.m==="trf"||(t.ym&&t.ym!==ym))return;
@@ -366,12 +400,14 @@ function render(){
       $("limBar").style.background=pct>=80?"#B5651D":"#2D6A4F";
       $("limRes").style.color=pct>=80?"#9A4E0F":"#1B4332";
       $("limRes").textContent="Осталось от лимита: "+diff.toFixed(2)+" BYN ("+(100-pct).toFixed(0)+"%)";
+      $("limDaily").textContent=mOffset===0?"Можно тратить: "+(diff/per.days).toFixed(2)+" BYN/день (осталось "+per.days+" дн.)":"";
     }else{
       $("limBar").style.background="#9B2226";
       $("limRes").style.color="#9B2226";
       $("limRes").textContent="⚠️ Перерасход: "+Math.abs(diff).toFixed(2)+" BYN";
+      $("limDaily").textContent="";
     }
-  }else{$("limTxt").textContent="Нажмите «Лимит», чтобы задать бюджет";$("limBar").style.width="0%";$("limRes").textContent="";}
+  }else{$("limTxt").textContent="Нажмите «Лимит», чтобы задать бюджет";$("limBar").style.width="0%";$("limRes").textContent="";$("limDaily").textContent="";}
   var lcat=$("lCats");lcat.textContent="";
   Object.keys(cats).sort(function(a,b){return cats[b]-cats[a];}).forEach(function(k){
     addRow(lcat,k,cats[k].toFixed(2)+" BYN ("+((cats[k]/exp)*100).toFixed(0)+"%)");
@@ -379,15 +415,29 @@ function render(){
   if(!lcat.children.length)lcat.textContent="Пусто";
   $("rTxt").textContent="USD: "+d.rates.USD+" | EUR: "+d.rates.EUR+" | RUB: "+d.rates.RUB;
   $("rUSD").value=d.rates.USD;$("rEUR").value=d.rates.EUR;$("rRUB").value=d.rates.RUB;
+  var prevF=$("txFilt").value,fSel=$("txFilt");fSel.textContent="";
+  addOpt(fSel,"ALL","Все операции за период");
+  d.cats.forEach(function(c){addOpt(fSel,"CAT:"+c,"Категория: "+c);});
+  Object.keys(d.cards).forEach(function(k){addOpt(fSel,"CRD:"+k,"Карта: "+k);});
+  if(prevF)fSel.value=prevF;if(!fSel.value)fSel.value="ALL";
   var ltx=$("lTx");ltx.textContent="";
-  var filteredTx=d.tx.filter(function(t){return !t.ym||t.ym===ym;});
-  filteredTx.slice(0,30).forEach(function(t){
+  var filteredTx=d.tx.filter(function(t){
+    if(t.ym&&t.ym!==ym)return false;
+    var fv=fSel.value;
+    if(fv.indexOf("CAT:")===0)return t.cat===fv.slice(4);
+    if(fv.indexOf("CRD:")===0)return t.c===fv.slice(4)||t.tc===fv.slice(4);
+    return true;
+  });
+  var shown=showAllTx?filteredTx:filteredTx.slice(0,25);
+  shown.forEach(function(t){
     var cl=t.m==="exp"?"#9B2226":"#1B4332",sg=t.m==="exp"?"-":"+";
     if(t.m==="trf"){cl="#3A4F41";sg="⇄ ";}
     var dt=t.dt?"["+t.dt+"] ":"";
     var tail=(t.c==="Копилка"||t.m==="trf")?"":" ("+t.c+")";
-    addRow(ltx,dt+t.cat+tail,sg+t.a.toFixed(2)+" "+t.u,cl);
+    addRow(ltx,dt+t.cat+tail,sg+t.a.toFixed(2)+" "+t.u,cl,false,null,t.nt||"");
   });
+  if(filteredTx.length>25&&!showAllTx){$("bShowAll").classList.remove("hid");$("bShowAll").textContent="Показать все ("+filteredTx.length+")";}
+  else{$("bShowAll").classList.add("hid");}
   if(!ltx.children.length)ltx.textContent="За этот период операций нет";
 }
 render();
