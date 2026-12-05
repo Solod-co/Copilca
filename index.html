@@ -44,6 +44,8 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
 .chk-row{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0 8px;cursor:pointer;user-select:none}
 .chk-row input{width:17px;height:17px;margin:0;accent-color:#6F5B42}
 .calc-res{font-size:12px;font-weight:700;color:#1B4332;margin:-3px 0 6px 2px}
+.op-row{display:flex;gap:5px;margin-bottom:6px}
+.op-row button{padding:5px 0;margin:0;background:#5C5852;font-size:15px}
 </style>
 </head>
 <body>
@@ -75,7 +77,7 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
       <select id="pAct"><option value="add">Положить</option><option value="sub">Забрать</option></select>
       <select id="pCard"></select>
       <select id="pCurr"><option value="BYN">В копилку: BYN</option><option value="USD">В копилку: USD</option><option value="EUR">В копилку: EUR</option></select>
-      <input id="pAmt" type="text" inputmode="decimal" placeholder="Сумма (можно 50+25)">
+      <input id="pAmt" type="text" inputmode="decimal" placeholder="Сумма">
       <button type="button" class="y" id="bSaveP">Применить</button>
     </div>
   </div>
@@ -90,7 +92,7 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
     <div id="fTrf" class="hid sub-box">
       <select id="trFrom"></select>
       <select id="trTo"></select>
-      <input id="trAmt" type="text" inputmode="decimal" placeholder="Сумма списания (можно 100+50)">
+      <input id="trAmt" type="text" inputmode="decimal" placeholder="Сумма">
       <button type="button" class="y" id="bDoTrf">Перевести</button>
     </div>
     <div id="fEditC" class="hid sub-box">
@@ -109,13 +111,19 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
     <div class="tabs"><div class="tab act" id="tExp">- Расход</div><div class="tab" id="tInc">+ ЗП / Доход</div></div>
     <select id="txC"></select>
     <input id="txAmt" type="text" inputmode="decimal" placeholder="Сумма">
+    <div class="op-row" id="opBar">
+      <button type="button" data-op="+">+</button>
+      <button type="button" data-op="-">−</button>
+      <button type="button" data-op="*">×</button>
+      <button type="button" data-op="/">÷</button>
+    </div>
     <div id="calcRes" class="calc-res hid"></div>
     <div id="catWrap" class="cat-row">
       <select id="txCat"></select>
       <button type="button" id="bEditCat" title="Добавить или удалить категорию">+</button>
     </div>
     <div id="fCat" class="hid sub-box">
-      <input id="newCatIn" placeholder="Новая категория (напр. ☕ Кофе)">
+      <input id="newCatIn" placeholder="Новая категория">
       <div style="display:flex;gap:6px">
         <button type="button" class="g" id="bAddCat">Добавить</button>
         <button type="button" class="r" id="bDelCat">Удалить выбранную</button>
@@ -195,6 +203,14 @@ function calcExpr(str){
   }catch(e){}
   return NaN;
 }
+function updateCalcPreview(){
+  var raw=$("txAmt").value,box=$("calcRes");
+  if(/[+\-*/]/.test(raw)){
+    var v=calcExpr(raw);
+    if(!isNaN(v)){box.textContent="= "+v.toFixed(2);box.classList.remove("hid");return;}
+  }
+  box.classList.add("hid");
+}
 function getPeriod(off){
   var n=new Date(),y=n.getFullYear(),m=n.getMonth(),day=n.getDate();
   if(day<=10){m--;if(m<0){m=11;y--;}}
@@ -218,13 +234,14 @@ $("txFilt").onchange=function(){showAllTx=false;render();};
 $("bShowAll").onclick=function(){showAllTx=true;render();};
 $("txC").onchange=function(){lastCard=$("txC").value;localStorage.setItem("bLastCard",lastCard);};
 $("pCard").onchange=function(){lastPigCard=$("pCard").value;localStorage.setItem("bLastPigCard",lastPigCard);};
-$("txAmt").oninput=function(){
-  var raw=$("txAmt").value,box=$("calcRes");
-  if(/[+\-*/]/.test(raw)){
-    var v=calcExpr(raw);
-    if(!isNaN(v)){box.textContent="= "+v.toFixed(2);box.classList.remove("hid");return;}
-  }
-  box.classList.add("hid");
+$("txAmt").oninput=updateCalcPreview;
+$("opBar").onclick=function(e){
+  var op=e.target.getAttribute("data-op");
+  if(!op)return;
+  var inp=$("txAmt");
+  inp.value+=op;
+  inp.focus();
+  updateCalcPreview();
 };
 function isSecretForMe(t){return t.hid&&t.dev&&t.dev!==devId;}
 function save(){
@@ -351,7 +368,7 @@ $("bSaveC").onclick=function(){var n=$("cName").value.trim();if(!n)return alert(
 $("bTx").onclick=function(){
   var c=$("txC").value,a=calcExpr($("txAmt").value),nt=$("txNote").value.trim(),isHid=mode==="exp"&&$("txHid").checked;
   if(!c)return alert("Добавьте карту");
-  if(isNaN(a)||a<=0)return alert("Проверьте сумму или пример");
+  if(isNaN(a)||a<=0)return alert("Проверьте сумму");
   lastCard=c;localStorage.setItem("bLastCard",c);
   var cat=mode==="exp"?$("txCat").value:($("txSrc").value.trim()||"Зарплата");
   d.cards[c].b+=(mode==="exp"?-a:a);
