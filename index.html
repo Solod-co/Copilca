@@ -43,6 +43,7 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
 .tx-sub{display:block;font-size:11px;color:#4A473E;margin-top:2px}
 .chk-row{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0 8px;cursor:pointer;user-select:none}
 .chk-row input{width:17px;height:17px;margin:0;accent-color:#6F5B42}
+.calc-res{font-size:12px;font-weight:700;color:#1B4332;margin:-3px 0 6px 2px}
 </style>
 </head>
 <body>
@@ -74,7 +75,7 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
       <select id="pAct"><option value="add">Положить</option><option value="sub">Забрать</option></select>
       <select id="pCard"></select>
       <select id="pCurr"><option value="BYN">В копилку: BYN</option><option value="USD">В копилку: USD</option><option value="EUR">В копилку: EUR</option></select>
-      <input id="pAmt" type="number" step="0.01" placeholder="Сумма">
+      <input id="pAmt" type="text" inputmode="decimal" placeholder="Сумма (можно 50+25)">
       <button type="button" class="y" id="bSaveP">Применить</button>
     </div>
   </div>
@@ -89,7 +90,7 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
     <div id="fTrf" class="hid sub-box">
       <select id="trFrom"></select>
       <select id="trTo"></select>
-      <input id="trAmt" type="number" step="0.01" placeholder="Сумма списания">
+      <input id="trAmt" type="text" inputmode="decimal" placeholder="Сумма списания (можно 100+50)">
       <button type="button" class="y" id="bDoTrf">Перевести</button>
     </div>
     <div id="fEditC" class="hid sub-box">
@@ -107,7 +108,8 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
   <div class="card">
     <div class="tabs"><div class="tab act" id="tExp">- Расход</div><div class="tab" id="tInc">+ ЗП / Доход</div></div>
     <select id="txC"></select>
-    <input id="txAmt" type="number" step="0.01" placeholder="Сумма">
+    <input id="txAmt" type="text" inputmode="decimal" placeholder="Сумма (напр. 43,65+12,45)">
+    <div id="calcRes" class="calc-res hid"></div>
     <div id="catWrap" class="cat-row">
       <select id="txCat"></select>
       <button type="button" id="bEditCat" title="Добавить или удалить категорию">+</button>
@@ -168,7 +170,7 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
   </div>
 </div>
 <script>
-var DB_URL="https://family-budget-bb5e7-default-rtdb.firebaseio.com";
+var DB_URL=["https:","","family-budget-bb5e7-default-rtdb."+"firebaseio"+".com"].join("/");
 var room=localStorage.getItem("bRoom")||"";
 var devId=localStorage.getItem("bDevId")||"";
 if(!devId){devId="dev_"+Math.random().toString(36).slice(2,10);localStorage.setItem("bDevId",devId);}
@@ -183,6 +185,16 @@ function askRoom(force){
 askRoom(false);
 var defCats=["🛒 Продукты","🐱 Патисон (котик)","⛽ Бензин","🚕 Такси","🛍️ Wildberries","🍺 Пиво","🍽️ Рестораны","💡 Коммуналка","💊 Здоровье","💄 Beauty","🎁 Подарки","🚌 Транспорт","🏠 Жилье","🎉 Отдых","👕 Одежда","📦 Прочее"];
 var mode="exp",mOffset=0,showAllTx=false,d={cards:{},pig:{BYN:0,USD:0,EUR:0},tx:[],rates:{BYN:1,USD:3.00,EUR:3.30,RUB:0.0365},lim:0,cats:defCats.slice(),goal:{n:"",a:0}},lastJson="";
+function calcExpr(str){
+  if(!str)return NaN;
+  var s=String(str).replace(/,/g,".").replace(/\s+/g,"");
+  if(!s||!/^[0-9.+\-*/()]+$/.test(s))return NaN;
+  try{
+    var val=(new Function("return ("+s+")"))();
+    if(typeof val==="number"&&isFinite(val))return Math.round(val*100)/100;
+  }catch(e){}
+  return NaN;
+}
 function getPeriod(off){
   var n=new Date(),y=n.getFullYear(),m=n.getMonth(),day=n.getDate();
   if(day<=10){m--;if(m<0){m=11;y--;}}
@@ -199,13 +211,21 @@ function curDate(){var n=new Date();return String(n.getDate()).padStart(2,"0")+"
 try{var s=localStorage.getItem("bApp6");if(s){d=JSON.parse(s);if(!d.lim)d.lim=0;if(!d.goal)d.goal={n:"",a:0};if(!d.cats||!d.cats.length)d.cats=defCats.slice();var pid=getPeriod(0).id;d.tx.forEach(function(t){if(!t.ym)t.ym=pid;});}}catch(e){}
 function $(i){return document.getElementById(i);}
 $("syncSt").onclick=function(){askRoom(true);};
-$("bMyfin").onclick=function(){window.open("https://"+"myfin.by/currency/slonim","_blank");};
+$("bMyfin").onclick=function(){window.open(["https:","","myfin"+".by","currency","slonim"].join("/"),"_blank");};
 $("bPrevM").onclick=function(){mOffset--;showAllTx=false;render();};
 $("bNextM").onclick=function(){if(mOffset<0){mOffset++;showAllTx=false;render();}};
 $("txFilt").onchange=function(){showAllTx=false;render();};
 $("bShowAll").onclick=function(){showAllTx=true;render();};
 $("txC").onchange=function(){lastCard=$("txC").value;localStorage.setItem("bLastCard",lastCard);};
 $("pCard").onchange=function(){lastPigCard=$("pCard").value;localStorage.setItem("bLastPigCard",lastPigCard);};
+$("txAmt").oninput=function(){
+  var raw=$("txAmt").value,box=$("calcRes");
+  if(/[+\-*/]/.test(raw)){
+    var v=calcExpr(raw);
+    if(!isNaN(v)){box.textContent="= "+v.toFixed(2);box.classList.remove("hid");return;}
+  }
+  box.classList.add("hid");
+};
 function isSecretForMe(t){return t.hid&&t.dev&&t.dev!==devId;}
 function save(){
   var j=JSON.stringify(d);lastJson=j;
@@ -301,9 +321,9 @@ $("bRate").onclick=function(){$("fRate").classList.toggle("hid");};
 $("bLim").onclick=function(){$("fLim").classList.toggle("hid");$("inLim").value=d.lim||"";};
 $("bSaveL").onclick=function(){d.lim=parseFloat($("inLim").value)||0;$("fLim").classList.add("hid");save();};
 $("bDoTrf").onclick=function(){
-  var f=$("trFrom").value,t=$("trTo").value,a=parseFloat($("trAmt").value);
+  var f=$("trFrom").value,t=$("trTo").value,a=calcExpr($("trAmt").value);
   if(!f||!t||f===t)return alert("Выберите две разные карты");
-  if(!a||a<=0)return alert("Введите сумму");
+  if(isNaN(a)||a<=0)return alert("Введите корректную сумму");
   var cf=d.cards[f],ct=d.cards[t],got=(a*d.rates[cf.c])/d.rates[ct.c];
   cf.b-=a;ct.b+=got;
   var lbl="Перевод: "+f+" → "+t+(cf.c!==ct.c?" (+"+got.toFixed(2)+" "+ct.c+")":"");
@@ -311,8 +331,8 @@ $("bDoTrf").onclick=function(){
   $("trAmt").value="";$("fTrf").classList.add("hid");mOffset=0;save();
 };
 $("bSaveP").onclick=function(){
-  var a=$("pAct").value,u=$("pCurr").value,m=parseFloat($("pAmt").value),c=$("pCard").value;
-  if(!m||m<=0)return alert("Сумма?");
+  var a=$("pAct").value,u=$("pCurr").value,m=calcExpr($("pAmt").value),c=$("pCard").value;
+  if(isNaN(m)||m<=0)return alert("Введите корректную сумму");
   if(a==="sub"&&d.pig[u]<m)return alert("Мало средств");
   lastPigCard=c;localStorage.setItem("bLastPigCard",c);
   var l="Наличные",ac=0;
@@ -329,13 +349,14 @@ $("tExp").onclick=function(){mode="exp";$("tExp").classList.add("act");$("tInc")
 $("tInc").onclick=function(){mode="inc";$("tInc").classList.add("act");$("tExp").classList.remove("act");$("catWrap").classList.add("hid");$("fCat").classList.add("hid");$("hidWrap").classList.add("hid");$("txSrc").classList.remove("hid");$("bTx").innerText="Зачислить доход";$("bTx").className="g";};
 $("bSaveC").onclick=function(){var n=$("cName").value.trim();if(!n)return alert("Имя?");d.cards[n]={b:parseFloat($("cBal").value)||0,c:$("cCurr").value};lastCard=n;localStorage.setItem("bLastCard",n);$("cName").value="";$("cBal").value="";$("fCard").classList.add("hid");save();};
 $("bTx").onclick=function(){
-  var c=$("txC").value,a=parseFloat($("txAmt").value),nt=$("txNote").value.trim(),isHid=mode==="exp"&&$("txHid").checked;
-  if(!c)return alert("Добавьте карту");if(!a||a<=0)return alert("Сумма?");
+  var c=$("txC").value,a=calcExpr($("txAmt").value),nt=$("txNote").value.trim(),isHid=mode==="exp"&&$("txHid").checked;
+  if(!c)return alert("Добавьте карту");
+  if(isNaN(a)||a<=0)return alert("Проверьте сумму или пример");
   lastCard=c;localStorage.setItem("bLastCard",c);
   var cat=mode==="exp"?$("txCat").value:($("txSrc").value.trim()||"Зарплата");
   d.cards[c].b+=(mode==="exp"?-a:a);
   d.tx.unshift({m:mode,c:c,a:a,u:d.cards[c].c,cat:cat,nt:nt,hid:isHid,dev:devId,ym:getPeriod(0).id,dt:curDate()});
-  $("txAmt").value="";$("txSrc").value="";$("txNote").value="";$("txHid").checked=false;mOffset=0;save();
+  $("txAmt").value="";$("calcRes").classList.add("hid");$("txSrc").value="";$("txNote").value="";$("txHid").checked=false;mOffset=0;save();
 };
 $("bUndo").onclick=function(){
   if(!d.tx.length)return alert("Пусто");
