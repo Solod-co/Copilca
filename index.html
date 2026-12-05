@@ -121,7 +121,7 @@ button{background:#3A4F41;color:#F5F3EE;border:none;font-weight:600;cursor:point
     </div>
     <input id="txSrc" class="hid" placeholder="Источник (Зарплата)">
     <input id="txNote" placeholder="Комментарий (необязательно)">
-    <label id="hidWrap" class="chk-row"><input type="checkbox" id="txHid"><span>🎁 Сюрприз (скрыть детали от 2-го устройства)</span></label>
+    <label id="hidWrap" class="chk-row"><input type="checkbox" id="txHid"><span>🎁 Сюрприз (скрыть сумму и детали от 2-го устройства)</span></label>
     <button type="button" id="bTx" class="r">Записать расход</button>
   </div>
   <div class="per-bar">
@@ -354,9 +354,9 @@ $("bCsv").onclick=function(){
   list.forEach(function(t){
     var sec=isSecretForMe(t);
     var tp=t.m==="trf"?"Перевод":(t.m==="exp"?"Расход":"Доход");
-    var byn=(t.a*d.rates[t.u]).toFixed(2).replace(".",",");
-    var amt=(t.m==="exp"?-t.a:t.a).toFixed(2).replace(".",",");
-    csv+=[t.dt||"",tp,sec?"🎁 Сюрприз":t.cat,sec?"":(t.nt||""),t.c,amt,t.u,byn].join(";")+"\n";
+    var byn=sec?"***":(t.a*d.rates[t.u]).toFixed(2).replace(".",",");
+    var amt=sec?"***":(t.m==="exp"?-t.a:t.a).toFixed(2).replace(".",",");
+    csv+=[t.dt||"",tp,sec?"🎁 Сюрприз":t.cat,sec?"":(t.nt||""),t.c,amt,sec?"":t.u,byn].join(";")+"\n";
   });
   var blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="budget_"+per.id+".csv";a.click();
@@ -450,7 +450,8 @@ function render(){
     var dt=t.dt?"["+t.dt+"] ":"",sec=isSecretForMe(t);
     var catName=sec?"🎁 Сюрприз":(t.hid?"🎁 "+t.cat:t.cat);
     var tail=(t.c==="Копилка"||t.m==="trf")?"":" ("+t.c+")";
-    addRow(ltx,dt+catName+tail,sg+t.a.toFixed(2)+" "+t.u,cl,false,null,sec?"":(t.nt||""));
+    var rightTxt=sec?"***":(sg+t.a.toFixed(2)+" "+t.u);
+    addRow(ltx,dt+catName+tail,rightTxt,cl,false,null,sec?"":(t.nt||""));
   });
   if(filteredTx.length>25&&!showAllTx){$("bShowAll").classList.remove("hid");$("bShowAll").textContent="Показать все ("+filteredTx.length+")";}
   else{$("bShowAll").classList.add("hid");}
